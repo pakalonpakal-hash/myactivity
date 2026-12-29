@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DailyFlow 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    @keyframes toastEnter {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter { animation: toastEnter 0.25s ease-out forwards; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .bento-card {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .bento-card:hover { transform: translateY(-2px); }
+  </style>
+</head>
+<body class="bg-[#F5F5F7] text-neutral-900 dark:bg-[#09090B] dark:text-neutral-100 min-h-screen transition-colors duration-300 overflow-x-hidden antialiased">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- Global Kill Switch Shutdown Overlay -->
+  <div id="globalKillOverlay" class="hidden fixed inset-0 z-[90] bg-black/95 backdrop-blur-xl flex items-center justify-center p-6 text-center">
+    <div class="max-w-md w-full p-8 rounded-3xl bg-neutral-950 border border-rose-500/50 space-y-4 shadow-2xl">
+      <div class="text-4xl">💣</div>
+      <h2 class="text-xl font-black text-rose-400">DailyFlow 2027 Shut Down</h2>
+      <p class="text-xs text-neutral-400 leading-relaxed">
+        The Admin has triggered the <b>Global Kill Switch</b> for <code class="text-neutral-200">index.html</code>. Local data on this device has been cleared.
+      </p>
+      <button id="adminRestoreKillBtn" type="button" class="w-full py-2.5 rounded-xl text-xs font-bold bg-amber-500 text-neutral-950 hover:bg-amber-400 transition">
+        👑 Admin: Restore App
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-2xl bg-[#F5F5F7]/75 dark:bg-[#09090B]/75 border-b border-black/5 dark:border-white/10">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-2xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center font-black text-sm shadow-sm">
+          DF
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="brandTitle" class="text-sm sm:text-base font-bold tracking-tight leading-tight">DailyFlow 2027</h1>
+            <button id="editNameBtn" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300 hover:bg-black/10 dark:hover:bg-white/20 transition">
+              Set Name
+            </button>
+          </div>
+          <p id="todayDateLabel" class="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Loading date...</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 bg-black/5 dark:bg-white/5 p-1 rounded-full border border-black/5 dark:border-white/10 overflow-x-auto no-scrollbar max-w-full">
+        <button data-view="routine" class="nav-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">Routine</button>
+        <button data-view="focus" class="nav-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">Focus</button>
+        <button data-view="academics" class="nav-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">Academics</button>
+        <button data-view="calendar" class="nav-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">Calendar</button>
+        <button data-view="roadmap" class="nav-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">Roadmap</button>
+      </nav>
+
+      <div class="flex items-center gap-1.5">
+        <button id="openRoomModalBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/80 dark:bg-white/10 border border-black/5 dark:border-white/10 hover:bg-white dark:hover:bg-white/20 shadow-sm transition">
+          <span>👥</span> <span class="hidden sm:inline">Room</span>
+        </button>
+        <div class="relative">
+          <button id="bgPickerBtn" title="Change Background Color" class="p-2 rounded-full bg-white/80 dark:bg-white/10 border border-black/5 dark:border-white/10 text-xs hover:bg-white dark:hover:bg-white/20 shadow-sm transition">🎨</button>
+          <div id="bgPickerPopover" class="hidden absolute right-0 mt-2 w-56 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-black/10 dark:border-white/10 shadow-2xl z-50 space-y-2.5 toast-enter">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Background Theme</span>
+              <button id="resetBgBtn" class="text-[10px] font-bold text-indigo-500 hover:underline">Reset</button>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <button data-bg="default" title="Default" class="bg-swatch h-8 rounded-xl border border-black/10 dark:border-white/20 bg-gradient-to-br from-[#F5F5F7] to-[#E5E7EB] dark:from-[#09090B] dark:to-[#18181B]"></button>
+              <button data-bg="linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%)" title="Midnight Indigo" class="bg-swatch h-8 rounded-xl border border-white/20" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%)"></button>
+              <button data-bg="linear-gradient(135deg, #022c22 0%, #064e3b 50%, #0f172a 100%)" title="Emerald Forest" class="bg-swatch h-8 rounded-xl border border-white/20" style="background: linear-gradient(135deg, #022c22 0%, #064e3b 50%, #0f172a 100%)"></button>
+              <button data-bg="linear-gradient(135deg, #1f2937 0%, #4c1d95 50%, #0f172a 100%)" title="Royal Purple" class="bg-swatch h-8 rounded-xl border border-white/20" style="background: linear-gradient(135deg, #1f2937 0%, #4c1d95 50%, #0f172a 100%)"></button>
+              <button data-bg="linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #e0e7ff 100%)" title="Soft Sky" class="bg-swatch h-8 rounded-xl border border-black/10" style="background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #e0e7ff 100%)"></button>
+              <button data-bg="linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #ffedd5 100%)" title="Warm Cream" class="bg-swatch h-8 rounded-xl border border-black/10" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #ffedd5 100%)"></button>
+              <button data-bg="linear-gradient(135deg, #dcfce7 0%, #d1fae5 50%, #e0f2fe 100%)" title="Fresh Mint" class="bg-swatch h-8 rounded-xl border border-black/10" style="background: linear-gradient(135deg, #dcfce7 0%, #d1fae5 50%, #e0f2fe 100%)"></button>
+              <button data-bg="linear-gradient(135deg, #fce7f3 0%, #fae8ff 50%, #e0e7ff 100%)" title="Pastel Rose" class="bg-swatch h-8 rounded-xl border border-black/10" style="background: linear-gradient(135deg, #fce7f3 0%, #fae8ff 50%, #e0e7ff 100%)"></button>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-black/5 dark:border-white/10">
+              <span class="text-[11px] font-semibold text-slate-500">Custom Color</span>
+              <input id="customBgInput" type="color" value="#09090b" class="w-8 h-6 rounded cursor-pointer border-0 bg-transparent" />
+            </div>
+          </div>
+        </div>
+        <button id="soundToggleBtn" title="Toggle Sound" class="p-2 rounded-full bg-white/80 dark:bg-white/10 border border-black/5 dark:border-white/10 text-xs hover:bg-white dark:hover:bg-white/20 shadow-sm transition">🔊</button>
+        <button id="themeToggleBtn" title="Toggle Theme" class="p-2 rounded-full bg-white/80 dark:bg-white/10 border border-black/5 dark:border-white/10 text-xs hover:bg-white dark:hover:bg-white/20 shadow-sm transition">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-5">
+    <!-- Routine View -->
+    <section id="routineView" class="space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-4 bento-card p-5 rounded-[28px] bg-white/80 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Today's Flow</div>
+            <div id="statProgress" class="text-4xl font-extrabold tracking-tight">0%</div>
+            <div class="text-xs text-neutral-500 dark:text-neutral-400"><span id="statDone" class="font-semibold text-neutral-900 dark:text-white">0/0</span> completed</div>
+          </div>
+          <div class="relative w-24 h-24 shrink-0">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8" class="text-black/5 dark:text-white/10" />
+              <circle id="bentoProgressRing" cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" class="text-neutral-900 dark:text-white transition-all duration-500" stroke-dasharray="251.33" stroke-dashoffset="251.33" />
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center text-lg">✦</div>
+          </div>
+        </div>
+
+        <div class="md:col-span-5 grid grid-cols-2 gap-4">
+          <div class="bento-card p-5 rounded-[28px] bg-white/80 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Daily Marks</div>
+            <div id="statMarks" class="text-3xl font-extrabold tracking-tight text-amber-500 mt-2">0 pts</div>
+            <div class="text-[11px] text-neutral-400 mt-1">XP earned today</div>
+          </div>
+          <div class="bento-card p-5 rounded-[28px] bg-white/80 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Important</div>
+            <div id="statImportant" class="text-3xl font-extrabold tracking-tight text-rose-500 mt-2">0/0</div>
+            <div class="text-[11px] text-neutral-400 mt-1">High-priority goals</div>
+          </div>
+        </div>
+
+        <div class="md:col-span-3 bento-card p-5 rounded-[28px] bg-white/80 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between gap-2.5">
+          <button id="openHabitModalBtn" class="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-2xl text-xs font-semibold text-white bg-neutral-900 dark:bg-white dark:text-neutral-900 hover:opacity-90 active:scale-95 transition">
+            <span>+</span> New Habit
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="openSprintModalBtn" class="flex items-center justify-center gap-1 py-2 rounded-2xl text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20 hover:bg-amber-500/20 active:scale-95 transition">
+              <span>🎯</span> <span id="sprintBtnLabel">Sprint</span>
+            </button>
+            <button id="openActivityModalBtn" class="flex items-center justify-center gap-1 py-2 rounded-2xl text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20 active:scale-95 transition">
+              <span>⌚</span> <span id="activityBtnLabel">Activity</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="championBanner" class="hidden bento-card p-4 rounded-[24px] bg-gradient-to-r from-amber-500/15 via-yellow-400/10 to-emerald-500/15 border border-amber-400/30 flex items-center justify-between gap-3 toast-enter">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">🏆</span>
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-300">DAILY CHAMPION! Special Reward Unlocked</h3>
+            <p class="text-[11px] text-neutral-600 dark:text-neutral-300">You completed ALL your ⭐ Important Life Tasks today! <b>+50 Bonus Marks</b> awarded.</p>
+          </div>
+        </div>
+        <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-500 text-white shrink-0">+50 BONUS</span>
+      </div>
+
+      <div class="bento-card p-4 rounded-[24px] bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-rose-500/10 border border-indigo-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center text-lg shrink-0">⏳</span>
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Live Exam Countdown</div>
+            <div class="text-xs sm:text-sm font-extrabold tracking-tight">BIT Final Exam — Feb 13, 2027 (9:00 AM)</div>
+          </div>
+        </div>
+        <div id="liveExamCountdown" class="flex items-center gap-2 font-mono text-xs sm:text-sm font-black tabular-nums">
+          <span class="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-black/30 border border-black/5 dark:border-white/10"><span id="cdDays">--</span>d</span>
+          <span class="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-black/30 border border-black/5 dark:border-white/10"><span id="cdHours">--</span>h</span>
+          <span class="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-black/30 border border-black/5 dark:border-white/10"><span id="cdMins">--</span>m</span>
+          <span class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white"><span id="cdSecs">--</span>s</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-3 bento-card p-5 rounded-[28px] bg-white/80 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Daily Streak</div>
+          <div class="flex items-baseline gap-1.5 mt-2">
+            <span class="text-3xl">🔥</span>
+            <span id="statStreak" class="text-3xl font-extrabold tracking-tight text-orange-500">0</span>
+            <span class="text-xs font-bold text-neutral-400">days</span>
+          </div>
+          <div id="streakSubLabel" class="text-[11px] text-neutral-400 mt-1">Keep your flow going!</div>
+        </div>
+
+        <div class="md:col-span-5 bento-card p-5 rounded-[28px] bg-white/80 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">7-Day Consistency</span>
+            <span id="weeklyAvgLabel" class="text-[11px] font-bold text-emerald-500">Avg 0%</span>
+          </div>
+          <div id="weeklyChartBars" class="grid grid-cols-7 gap-2 items-end h-16"></div>
+        </div>
+
+        <div class="md:col-span-4 bento-card p-5 rounded-[28px] bg-white/80 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Daily Inspiration</span>
+            <button id="shuffleQuoteBtn" title="New Quote" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 transition">↻</button>
+          </div>
+          <p id="dailyQuoteText" class="text-xs font-semibold italic leading-relaxed text-neutral-700 dark:text-neutral-200">"Small daily improvements lead to stunning results."</p>
+          <span id="dailyQuoteAuthor" class="text-[10px] font-bold text-neutral-400">— Robin Sharma</span>
+        </div>
+      </div>
+
+      <div id="sectionsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- Focus View -->
+    <section id="focusView" class="hidden max-w-xl mx-auto space-y-6">
+      <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-6">
+        <div>
+          <h2 class="text-xl font-extrabold">Focus Timer (Pomodoro)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Stay deeply focused and automatically track your daily study minutes.</p>
+        </div>
+        <div class="flex items-center justify-center gap-2 flex-wrap">
+          <button data-mins="25" class="timer-preset px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 hover:bg-indigo-500/20 transition">25m Focus</button>
+          <button data-mins="50" class="timer-preset px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-500/20 transition">50m Deep</button>
+          <button data-mins="5" class="timer-preset px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-500/20 transition">5m Break</button>
+          <button data-mins="15" class="timer-preset px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-500/20 transition">15m Rest</button>
+        </div>
+        <div class="relative w-56 h-56 mx-auto flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="8" class="text-slate-200 dark:text-slate-800" />
+            <circle id="timerProgressRing" cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" class="text-indigo-500 transition-all duration-300" stroke-dasharray="326.73" stroke-dashoffset="0" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="timerDisplay" class="text-5xl font-black tracking-tight tabular-nums">25:00</span>
+            <span id="timerStatusLabel" class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">Ready</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Custom Minutes</label>
+            <div class="flex gap-2">
+              <input id="customTimerInput" type="number" min="1" max="180" value="25" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="setCustomTimerBtn" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-indigo-500 hover:text-white transition">Set</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Link to Habit</label>
+            <select id="timerHabitSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">General Focus</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-3">
+          <button id="timerStartBtn" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/25 active:scale-95 transition">Start</button>
+          <button id="timerPauseBtn" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25 hover:bg-amber-500/25 active:scale-95 transition">Pause</button>
+          <button id="timerResetBtn" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition">Reset</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950">
+            <div class="text-[11px] text-slate-500">Today's Sessions</div>
+            <div id="focusSessionsCount" class="text-lg font-black text-indigo-500">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950">
+            <div class="text-[11px] text-slate-500">Focus Minutes</div>
+            <div id="focusMinutesCount" class="text-lg font-black text-emerald-500">0m</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Academics View -->
+    <section id="academicsView" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold">Academics — BIT & University</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Track both degrees separately with live countdowns and syllabus tasks.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-4 py-2 rounded-2xl bg-gradient-to-r from-indigo-500/15 to-purple-500/15 border border-indigo-500/25 text-xs font-bold">
+            <span class="text-slate-500 dark:text-slate-400">BIT Exam (Feb 13, 2027):</span>
+            <span id="bitCountdownLabel" class="text-indigo-600 dark:text-indigo-300 font-black ml-1">-- days left</span>
+          </div>
+          <button id="openAcademicModalBtn" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">+ Add Task</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold flex items-center gap-2"><span>💻</span> BIT (UCSC)</h3>
+            <span id="bitProgressLabel" class="text-xs font-bold text-indigo-500">0% Done</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div id="bitProgressBar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="bitTasksList" class="space-y-2"></div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">BIT Study Notes</label>
+            <textarea id="bitNotesInput" rows="2" placeholder="Important formulas, links, or exam reminders..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+        </div>
+        <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold flex items-center gap-2"><span>🎓</span> University (Bio / MLS)</h3>
+            <span id="uniProgressLabel" class="text-xs font-bold text-emerald-500">0% Done</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div id="uniProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="uniTasksList" class="space-y-2"></div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">University Notes</label>
+            <textarea id="uniNotesInput" rows="2" placeholder="Lab reports, practical dates, or assignment notes..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Calendar View -->
+    <section id="calendarView" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="calMonthLabel" class="text-lg font-extrabold">Month Year</h2>
+          <div class="flex items-center gap-2">
+            <button id="calPrevBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/20 transition">← Prev</button>
+            <button id="calTodayBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 transition">Today</button>
+            <button id="calNextBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/20 transition">Next →</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-500">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+      <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col gap-4">
+        <div>
+          <div class="text-[11px] font-semibold text-indigo-500 uppercase tracking-wider">Selected Date Plans</div>
+          <h3 id="selectedDateHeading" class="text-base font-extrabold mt-0.5">--</h3>
+        </div>
+        <form id="calendarPlanForm" class="space-y-2">
+          <input id="planTitleInput" type="text" required placeholder="Add a plan or event..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="flex gap-2">
+            <input id="planTimeInput" type="time" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">Add</button>
+          </div>
+        </form>
+        <div id="selectedDatePlansList" class="space-y-2 flex-1 overflow-y-auto max-h-80"></div>
+      </div>
+    </section>
+
+    <!-- Roadmap View -->
+    <section id="roadmapView" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight">Future Vision Roadmap</h2>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400">Your visual journey from 2026 Foundations to your own Medical Laboratory.</p>
+        </div>
+        <button id="openMilestoneModalBtn" class="px-4 py-2 rounded-full text-xs font-semibold text-white bg-neutral-900 dark:bg-white dark:text-neutral-900 hover:opacity-90 active:scale-95 transition">
+          + Add Milestone
+        </button>
+      </div>
+      <div class="bento-card p-5 sm:p-6 rounded-[28px] bg-gradient-to-br from-emerald-500/15 via-cyan-500/10 to-indigo-500/10 border border-emerald-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-3xl shrink-0">🔬</div>
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Ultimate Vision</div>
+            <h3 class="text-base sm:text-lg font-extrabold tracking-tight">Grand Opening: Private Medical Laboratory</h3>
+            <p class="text-xs text-neutral-600 dark:text-neutral-300 mt-0.5">Modern diagnostic facility • Biological Science, IT & MLS mastery.</p>
+          </div>
+        </div>
+        <div class="px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-white/10 border border-black/5 dark:border-white/10 text-xs font-bold shrink-0">2026 → Future</div>
+      </div>
+      <div id="roadmapContainer" class="relative pl-6 sm:pl-8 space-y-6 before:content-[''] before:absolute before:left-[11px] sm:before:left-[15px] before:top-2 before:bottom-2 before:w-0.5 before:bg-gradient-to-b before:from-indigo-500 before:via-emerald-500 before:to-amber-500"></div>
+    </section>
+  </main>
+
+  <!-- Modals -->
+  <div id="habitModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 toast-enter">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Add Daily Habit</h3>
+        <button id="closeHabitModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form id="habitForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Habit Title</label>
+          <input id="habitTitleInput" type="text" required placeholder="e.g., Revise BIT Java" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Time of Day</label>
+            <select id="habitSectionInput" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Morning">Morning</option>
+              <option value="Afternoon">Afternoon</option>
+              <option value="Evening">Evening</option>
+              <option value="Anytime">Anytime</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Marks (Points)</label>
+            <input id="habitMarksInput" type="number" min="1" max="100" value="10" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer">
+          <input id="habitImportantInput" type="checkbox" class="w-4 h-4 accent-amber-500" />
+          <span class="text-xs font-bold text-amber-600 dark:text-amber-300">⭐ Important Life Task (2x marks + Champion Reward)</span>
+        </label>
+        <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">Save Habit</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="academicModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 toast-enter">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Add Academic Task</h3>
+        <button id="closeAcademicModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form id="academicForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Track</label>
+          <select id="acadTrackInput" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm">
+            <option value="bit">💻 BIT (UCSC)</option>
+            <option value="uni">🎓 University (Bio / MLS)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Task / Topic Title</label>
+          <input id="acadTitleInput" type="text" required placeholder="e.g., Complete Past Paper 2023" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">Add Task</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="milestoneModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 toast-enter">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Add Future Milestone</h3>
+        <button id="closeMilestoneModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form id="milestoneForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Phase</label>
+          <select id="msPhaseInput" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm">
+            <option value="2026">2026 Foundation</option>
+            <option value="2027">2027 Breakthrough</option>
+            <option value="Future">Long-Term Vision</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Milestone Title</label>
+          <input id="msTitleInput" type="text" required placeholder="e.g., Build Full-Stack Portfolio" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">Save Milestone</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="roomModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 max-h-[90vh] overflow-y-auto toast-enter space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold flex items-center gap-2"><span>👥</span> Study & Life Room (Local)</h3>
+        <button id="closeRoomModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <div class="space-y-2">
+        <button id="createRoomBtn" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">
+          + Generate New Room Code (I am Admin)
+        </button>
+        <div class="flex gap-2">
+          <input id="joinRoomInput" type="text" maxlength="10" placeholder="Enter Room Code (e.g., DF4K9P)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs uppercase font-bold" />
+          <button id="joinRoomBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-indigo-500 hover:text-white transition">Join</button>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-rose-500">💣 Global Kill Switch (index.html)</span>
+          <span id="killStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">ACTIVE</span>
+        </div>
+        <div class="flex items-center justify-between text-[10px] text-neutral-400">
+          <span id="indexAdminAuthStatus">Admin Auth: Locked</span>
+          <button id="indexAdminAuthBtn" type="button" class="font-bold text-amber-400 hover:underline">🔐 Verify Admin</button>
+        </div>
+        <div class="flex gap-2">
+          <button id="triggerGlobalKillBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-black bg-rose-600 text-white hover:bg-rose-700 transition">Shut Down App</button>
+          <button id="restoreGlobalKillBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-emerald-500 hover:text-white transition">Restore</button>
+        </div>
+      </div>
+
+      <div id="activeRoomPanel" class="hidden space-y-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-semibold text-indigo-500">Active Room Code <span id="roomRoleBadge" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-500 text-white text-[10px]">MEMBER</span></div>
+            <div id="activeRoomCodeText" class="text-2xl font-black tracking-widest mt-0.5">------</div>
+          </div>
+          <button id="copyRoomCodeBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-indigo-500 hover:text-white transition">Copy</button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">📢 Room Group Task</span>
+            <span id="roomExamCountdownText" class="text-[11px] font-mono font-black text-amber-600 dark:text-amber-300">--d --h --m</span>
+          </div>
+          <p id="roomGroupTaskDisplay" class="text-xs font-bold text-slate-800 dark:text-slate-100">No group task set yet.</p>
+          <div id="adminGroupControls" class="hidden pt-2 border-t border-indigo-500/20 space-y-2">
+            <input id="adminGroupTaskInput" type="text" placeholder="Set task for everyone in room..." class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs" />
+            <div class="flex gap-2">
+              <input id="adminCountdownDateInput" type="datetime-local" class="flex-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px]" />
+              <button id="saveAdminGroupSettingsBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">Update</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="memberCheckinForm" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="text-xs font-extrabold">📝 My Daily Study Check-In</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Wake-up Time</label>
+              <input id="checkinWakeInput" type="time" required class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Sleep Time</label>
+              <input id="checkinSleepInput" type="time" required class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs" />
+            </div>
+          </div>
+          <input id="checkinStudiedInput" type="text" required placeholder="What did you study today? (e.g., Java OOP)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs" />
+          <button type="submit" class="w-full py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition">Save Check-In</button>
+        </form>
+
+        <div id="adminPrivateReportsBox" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-700 dark:text-amber-300">🔒 Admin-Only Member Logs</span>
+            <span class="text-[10px] font-bold text-amber-600 dark:text-amber-400">Local</span>
+          </div>
+          <div id="adminMemberLogsList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div>
+          <div class="text-xs font-bold mb-2">Room Leaderboard</div>
+          <div id="roomMembersList" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="activityModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 toast-enter space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold flex items-center gap-2"><span>⌚</span> Smartwatch & Activity</h3>
+        <button id="closeActivityModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form id="activityForm" class="space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Steps</label>
+            <input id="actStepsInput" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Active Min</label>
+            <input id="actMinsInput" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Heart Rate</label>
+            <input id="actHrInput" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Workout / Physical Note</label>
+          <input id="actNoteInput" type="text" placeholder="e.g., 30m evening walk" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">Save Today's Activity</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="sprintModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 toast-enter">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold flex items-center gap-2"><span>🎯</span> Target Sprint Reminder</h3>
+        <button id="closeSprintModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form id="sprintForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Task / Goal Title</label>
+          <input type="text" id="sprintTitleInput" required maxlength="80" placeholder="e.g., Finish BIT Java Project" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Target Days</label>
+            <input type="number" id="sprintDaysInput" min="1" max="365" value="10" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Remind Every (mins)</label>
+            <input type="number" id="sprintIntervalInput" min="1" max="240" value="20" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 transition">Start Sprint Reminder</button>
+          <button type="button" id="stopSprintBtn" class="hidden px-4 py-2.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/25 hover:bg-rose-500/20 transition">Stop</button>
+        </div>
+      </form>
+      <div id="sprintActiveCard" class="hidden mt-4 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs space-y-1">
+        <div class="font-extrabold text-amber-600 dark:text-amber-300" id="sprintActiveTitle">Active Goal</div>
+        <div class="text-slate-600 dark:text-slate-300" id="sprintActiveMeta">--</div>
+        <div class="text-[11px] font-semibold text-indigo-500 dark:text-indigo-400" id="sprintNextPingText">Next reminder: --</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="nameModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 toast-enter">
+      <h3 class="text-lg font-bold mb-2">Personalize Your DailyFlow</h3>
+      <form id="nameForm" class="space-y-3">
+        <input id="userNameInput" type="text" required maxlength="25" placeholder="Your Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+        <div class="flex gap-2">
+          <button type="button" id="closeNameModalBtn" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="indexAdminAuthModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-amber-500/30 shadow-2xl p-6 toast-enter space-y-3">
+      <h3 class="text-base font-bold text-amber-500">🔐 Admin Verification</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Set or enter your Admin passcode (SHA-256) to unlock the Global Kill Switch.</p>
+      <form id="indexAdminAuthForm" class="space-y-3">
+        <input id="indexAdminPassInput" type="password" required placeholder="Admin Passcode" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs" />
+        <div class="flex gap-2">
+          <button type="button" id="closeIndexAdminAuthBtn" class="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">Cancel</button>
+          <button type="submit" class="flex-1 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="welcomeVideoModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 toast-enter space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-500">Daily Welcome • திருக்குறள்</span>
+          <h3 class="text-base font-extrabold leading-tight">Good Morning! Let's Crush Today</h3>
+        </div>
+        <button id="closeWelcomeVideoBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/10 border border-amber-500/25 space-y-1">
+        <span id="kuralNumberLabel" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">திருக்குறள் #619</span>
+        <p id="kuralText" class="text-xs font-extrabold leading-relaxed text-slate-900 dark:text-amber-100"></p>
+        <p id="kuralMeaning" class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug"></p>
+      </div>
+      <button id="startDayBtn" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">Start My Day →</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dailyflow_2027_final_local_v1';
+    const THEME_KEY = 'dailyflow_2027_theme';
+    const BG_KEY = 'dailyflow_2027_bg';
+    const KILL_KEY = 'dailyflow_2027_global_kill';
+    const ADMIN_HASH_KEY = 'dailyflow_2027_admin_sha256';
+    let indexAdminUnlocked = false;
+    let calCursor = new Date();
+    let roomCountdownInterval = null;
+    let currentQuoteIdx = 0;
+
+    function getDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    let selectedDateKey = getDateKey();
+
+    let state = {
+      userName: '',
+      soundOn: true,
+      habits: [
+        { id: 'h1', title: 'Morning Hydration & Stretch', section: 'Morning', marks: 10, important: false },
+        { id: 'h2', title: 'BIT Exam Focused Study (2 hrs)', section: 'Morning', marks: 25, important: true },
+        { id: 'h3', title: 'University Lecture Review', section: 'Afternoon', marks: 20, important: true },
+        { id: 'h4', title: 'Evening Walk / Exercise', section: 'Evening', marks: 15, important: false },
+        { id: 'h5', title: 'Plan Tomorrow in Calendar', section: 'Anytime', marks: 10, important: false }
+      ],
+      completions: {},
+      focusStats: { date: '', sessions: 0, minutes: 0 },
+      academics: {
+        bit: { tasks: [{ id: 'b1', title: 'Java OOP Past Paper Review', done: false }], notes: '' },
+        uni: { tasks: [{ id: 'u1', title: 'Complete Bio / MLS Lab Summary', done: false }], notes: '' }
+      },
+      calendarPlans: { '2027-02-13': [{ id: 'exam1', title: 'BIT Final Exam Day', time: '09:00', done: false }] },
+      roadmap: [
+        { id: 'r1', phase: '2026', title: 'Build Daily Discipline & Routine', status: 'In Progress' },
+        { id: 'r2', phase: '2027', title: 'Ace Feb 13 BIT Exam', status: 'Planned' },
+        { id: 'r3', phase: 'Future', title: 'Graduate & Launch Career', status: 'Planned' }
+      ],
+      room: { code: '', isAdmin: false, groupTask: 'Revise core topics & complete daily habits', targetDate: '2027-02-13T09:00', members: [], checkins: [] },
+      activityLog: {},
+      sprintReminder: { active: false, title: '', days: 10, intervalMins: 20, endDate: '', nextPingAt: 0 }
+    };
+
+    function showToast(title, message = '', type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const palette = {
+        success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-100',
+        error: 'border-rose-500/40 bg-rose-950/90 text-rose-100',
+        reminder: 'border-amber-500/40 bg-amber-950/90 text-amber-100',
+        info: 'border-indigo-500/40 bg-slate-900/95 text-slate-100'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-2xl toast-enter ${palette[type] || palette.info}`;
+      toast.innerHTML = `<div class="text-xs font-extrabold">${title}</div>${message ? `<div class="text-[11px] opacity-85 mt-0.5">${message}</div>` : ''}`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+
+    function playChime() {
+      if (!state.soundOn) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.setValueAtTime(740, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.26);
+      } catch {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch {}
+    }
+
+    function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+
+    function applyTheme(mode) {
+      const isDark = mode === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      document.getElementById('themeToggleBtn').textContent = isDark ? '☀️' : '🌙';
+    }
+    function applyBackground(bg) {
+      localStorage.setItem(BG_KEY, bg || 'default');
+      document.body.style.background = (!bg || bg === 'default') ? '' : bg;
+    }
+
+    async function sha256Hex(text) {
+      const buf = new TextEncoder().encode(text);
+      const hash = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function isGlobalKilled() { return localStorage.getItem(KILL_KEY) === 'true'; }
+    function applyGlobalKillUI() {
+      const killed = isGlobalKilled();
+      document.getElementById('globalKillOverlay').classList.toggle('hidden', !killed);
+      const badge = document.getElementById('killStatusBadge');
+      badge.textContent = killed ? 'SHUT DOWN' : 'ACTIVE';
+      badge.className = killed ? 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-400' : 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
+      document.getElementById('indexAdminAuthStatus').textContent = indexAdminUnlocked ? 'Admin Auth: Verified' : 'Admin Auth: Locked';
+      document.getElementById('indexAdminAuthBtn').textContent = indexAdminUnlocked ? '🔓 Lock' : '🔐 Verify Admin';
+    }
+
+    function computeTodayStats() {
+      const todayKey = getDateKey();
+      const completedIds = state.completions[todayKey] || [];
+      const total = state.habits.length;
+      const doneCount = state.habits.filter(h => completedIds.includes(h.id)).length;
+      const imp = state.habits.filter(h => h.important);
+      const impDone = imp.filter(h => completedIds.includes(h.id)).length;
+      const isChampion = imp.length > 0 && impDone === imp.length;
+      let marks = 0;
+      state.habits.forEach(h => { if (completedIds.includes(h.id)) marks += (h.marks || 10) * (h.important ? 2 : 1); });
+      if (isChampion) marks += 50;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+      return { todayKey, completedIds, total, doneCount, importantTotal: imp.length, importantDone: impDone, isChampion, marks, pct };
+    }
+
+    function renderHeader() {
+      document.getElementById('brandTitle').textContent = state.userName ? `DailyFlow 2027 • ${state.userName}` : 'DailyFlow 2027';
+      document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+      document.getElementById('soundToggleBtn').textContent = state.soundOn ? '🔊' : '🔇';
+    }
+
+    function renderApp() {
+      const s = computeTodayStats();
+      document.getElementById('statProgress').textContent = `${s.pct}%`;
+      document.getElementById('statDone').textContent = `${s.doneCount}/${s.total}`;
+      document.getElementById('statMarks').textContent = `${s.marks} pts`;
+      document.getElementById('statImportant').textContent = `${s.importantDone}/${s.importantTotal}`;
+      document.getElementById('bentoProgressRing').style.strokeDashoffset = 251.33 * (1 - s.pct / 100);
+      document.getElementById('championBanner').classList.toggle('hidden', !s.isChampion);
+
+      // Streak & 7-day bars
+      let streak = 0;
+      const d = new Date();
+      for (let i = 0; i < 365; i++) {
+        if ((state.completions[getDateKey(d)] || []).length > 0) streak++;
+        else if (i > 0) break;
+        d.setDate(d.getDate() - 1);
+      }
+      document.getElementById('statStreak').textContent = streak;
+
+      const barsEl = document.getElementById('weeklyChartBars');
+      barsEl.innerHTML = '';
+      const totalH = state.habits.length || 1;
+      let sum = 0;
+      const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date(); dt.setDate(dt.getDate() - i);
+        const done = (state.completions[getDateKey(dt)] || []).filter(id => state.habits.some(h => h.id === id)).length;
+        const pct = Math.min(100, Math.round((done / totalH) * 100));
+        sum += pct;
+        const col = document.createElement('div');
+        col.className = 'flex flex-col items-center gap-1 h-full justify-end';
+        col.innerHTML = `<div class="w-full h-11 rounded-xl bg-black/5 dark:bg-white/10 flex items-end overflow-hidden"><div class="w-full rounded-xl ${i === 0 ? 'bg-indigo-500' : 'bg-emerald-500'}" style="height:${Math.max(pct, pct > 0 ? 12 : 0)}%"></div></div><span class="text-[10px] font-bold text-neutral-400">${labels[dt.getDay()]}</span>`;
+        barsEl.appendChild(col);
+      }
+      document.getElementById('weeklyAvgLabel').textContent = `Avg ${Math.round(sum / 7)}%`;
+
+      const container = document.getElementById('sectionsContainer');
+      container.innerHTML = '';
+      ['Morning', 'Afternoon', 'Evening', 'Anytime'].forEach(sec => {
+        const list = state.habits.filter(h => h.section === sec);
+        const card = document.createElement('div');
+        card.className = 'bento-card p-5 rounded-[28px] bg-white/80 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 space-y-3';
+        card.innerHTML = `<div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">${sec}</h3><span class="text-[11px] font-bold text-neutral-400">${list.filter(h => s.completedIds.includes(h.id)).length}/${list.length}</span></div><div class="space-y-2" id="sec-${sec}"></div>`;
+        container.appendChild(card);
+        const listEl = card.querySelector(`#sec-${sec}`);
+        list.forEach(h => {
+          const done = s.completedIds.includes(h.id);
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-2 p-3 rounded-2xl border ${done ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-black/[0.02] dark:bg-white/[0.03] border-black/5 dark:border-white/10'}`;
+          row.innerHTML = `<button class="flex items-center gap-3 text-left flex-1 min-w-0"><span class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-neutral-400'}">${done ? '✓' : ''}</span><div class="truncate"><div class="text-xs font-bold truncate ${done ? 'line-through text-neutral-400' : ''}">${h.important ? '⭐ ' : ''}${h.title}</div><div class="text-[10px] text-neutral-400">${(h.marks || 10) * (h.important ? 2 : 1)} pts</div></div></button><button class="del text-xs text-neutral-400 hover:text-rose-500">✕</button>`;
+          row.querySelector('button').onclick = () => {
+            if (!state.completions[s.todayKey]) state.completions[s.todayKey] = [];
+            const arr = state.completions[s.todayKey];
+            const idx = arr.indexOf(h.id);
+            if (idx >= 0) arr.splice(idx, 1); else { arr.push(h.id); playChime(); }
+            saveState(); renderApp();
+          };
+          row.querySelector('.del').onclick = () => { state.habits = state.habits.filter(x => x.id !== h.id); saveState(); renderApp(); };
+          listEl.appendChild(row);
+        });
+      });
+    }
+
+    function updateBitCountdown() {
+      const diff = Math.max(0, new Date('2027-02-13T09:00:00') - new Date());
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff / 3600000) % 24);
+      const m = Math.floor((diff / 60000) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+      document.getElementById('bitCountdownLabel').textContent = `${d}d ${h}h ${m}m`;
+      document.getElementById('cdDays').textContent = String(d).padStart(2, '0');
+      document.getElementById('cdHours').textContent = String(h).padStart(2, '0');
+      document.getElementById('cdMins').textContent = String(m).padStart(2, '0');
+      document.getElementById('cdSecs').textContent = String(s).padStart(2, '0');
+    }
+
+    function switchMainView(view) {
+      ['routine', 'focus', 'academics', 'calendar', 'roadmap'].forEach(v => document.getElementById(`${v}View`).classList.toggle('hidden', v !== view));
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        const active = t.dataset.view === view;
+        t.className = `nav-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${active ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900' : 'text-neutral-600 dark:text-neutral-300'}`;
+      });
+      if (view === 'academics') renderAcademics();
+      if (view === 'calendar') renderCalendar();
+      if (view === 'roadmap') renderRoadmap();
+    }
+
+    function renderAcademics() {
+      ['bit', 'uni'].forEach(track => {
+        const data = state.academics[track];
+        const listEl = document.getElementById(`${track}TasksList`);
+        const done = data.tasks.filter(t => t.done).length;
+        const pct = data.tasks.length ? Math.round((done / data.tasks.length) * 100) : 0;
+        document.getElementById(`${track}ProgressLabel`).textContent = `${pct}% Done`;
+        document.getElementById(`${track}ProgressBar`).style.width = `${pct}%`;
+        document.getElementById(`${track}NotesInput`).value = data.notes || '';
+        listEl.innerHTML = data.tasks.map(t => `<div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"><span class="${t.done ? 'line-through text-slate-400' : ''}">${t.title}</span><button data-id="${t.id}" class="tog-acad font-bold text-indigo-500">${t.done ? 'Undo' : 'Done'}</button></div>`).join('');
+        listEl.querySelectorAll('.tog-acad').forEach(b => b.onclick = () => {
+          const item = data.tasks.find(x => x.id === b.dataset.id);
+          if (item) item.done = !item.done;
+          saveState(); renderAcademics();
+        });
+      });
+    }
+
+    function renderCalendar() {
+      const y = calCursor.getFullYear(), m = calCursor.getMonth();
+      document.getElementById('calMonthLabel').textContent = calCursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      const firstDay = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+      const grid = document.getElementById('calendarGrid'); grid.innerHTML = '';
+      for (let i = 0; i < firstDay; i++) grid.innerHTML += '<div></div>';
+      for (let d = 1; d <= days; d++) {
+        const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const btn = document.createElement('button');
+        btn.className = `h-11 rounded-xl text-xs font-bold border ${key === selectedDateKey ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800'}`;
+        btn.textContent = d;
+        btn.onclick = () => { selectedDateKey = key; renderCalendar(); };
+        grid.appendChild(btn);
+      }
+      document.getElementById('selectedDateHeading').textContent = selectedDateKey;
+      const list = state.calendarPlans[selectedDateKey] || [];
+      document.getElementById('selectedDatePlansList').innerHTML = list.map(p => `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs flex justify-between"><span>${p.title}</span><span class="text-slate-400">${p.time || ''}</span></div>`).join('') || '<div class="text-xs text-slate-400 italic">No plans.</div>';
+    }
+
+    function renderRoadmap() {
+      const c = document.getElementById('roadmapContainer'); c.innerHTML = '';
+      ['2026', '2027', 'Future'].forEach(phase => {
+        const list = state.roadmap.filter(m => m.phase === phase);
+        const div = document.createElement('div');
+        div.className = 'bento-card p-5 rounded-[26px] bg-white/80 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 space-y-2';
+        div.innerHTML = `<div class="text-xs font-extrabold text-indigo-500">${phase}</div>` + list.map(m => `<div class="p-3 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] text-xs font-bold flex justify-between"><span>${m.title}</span><span class="text-emerald-500">${m.status}</span></div>`).join('');
+        c.appendChild(div);
+      });
+    }
+
+    // Timer
+    let timerTotal = 1500, timerRemain = 1500, timerInt = null;
+    function updateTimerUI() {
+      document.getElementById('timerDisplay').textContent = `${String(Math.floor(timerRemain / 60)).padStart(2, '0')}:${String(timerRemain % 60).padStart(2, '0')}`;
+      document.getElementById('timerProgressRing').style.strokeDashoffset = 326.73 * (1 - timerRemain / (timerTotal || 1));
+      if (state.focusStats.date !== getDateKey()) state.focusStats = { date: getDateKey(), sessions: 0, minutes: 0 };
+      document.getElementById('focusSessionsCount').textContent = state.focusStats.sessions;
+      document.getElementById('focusMinutesCount').textContent = `${state.focusStats.minutes}m`;
+    }
+
+    // Room UI
+    function renderRoomModal() {
+      applyGlobalKillUI();
+      const panel = document.getElementById('activeRoomPanel');
+      if (!state.room || !state.room.code) { panel.classList.add('hidden'); return; }
+      panel.classList.remove('hidden');
+      document.getElementById('activeRoomCodeText').textContent = state.room.code;
+      document.getElementById('roomRoleBadge').textContent = state.room.isAdmin ? 'SOLE ADMIN' : 'MEMBER';
+      document.getElementById('roomGroupTaskDisplay').textContent = state.room.groupTask || 'No group task set yet.';
+      document.getElementById('adminGroupControls').classList.toggle('hidden', !state.room.isAdmin);
+      document.getElementById('adminPrivateReportsBox').classList.toggle('hidden', !state.room.isAdmin);
+      if (state.room.isAdmin) {
+        document.getElementById('adminMemberLogsList').innerHTML = (state.room.checkins || []).map(c => `<div class="p-2 rounded-xl bg-white dark:bg-slate-950 border border-amber-500/20"><b>${c.name}</b> • Wake ${c.wake} / Sleep ${c.sleep} • ${c.studied}</div>`).join('') || '<div class="text-slate-500 italic">No check-ins yet.</div>';
+      }
+      const s = computeTodayStats();
+      document.getElementById('roomMembersList').innerHTML = `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs flex justify-between"><b>1. ${state.userName || 'You'}</b><span class="text-amber-500 font-black">${s.marks} pts</span></div>`;
+      clearInterval(roomCountdownInterval);
+      roomCountdownInterval = setInterval(() => {
+        const diff = Math.max(0, new Date(state.room.targetDate || '2027-02-13T09:00') - new Date());
+        document.getElementById('roomExamCountdownText').textContent = `${Math.floor(diff / 86400000)}d ${Math.floor((diff / 3600000) % 24)}h ${Math.floor((diff / 60000) % 60)}m`;
+      }, 1000);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+      applyBackground(localStorage.getItem(BG_KEY) || 'default');
+      loadState();
+      applyGlobalKillUI();
+      renderHeader(); renderApp(); updateTimerUI(); updateBitCountdown(); switchMainView('routine');
+
+      const QUOTES = [
+        { t: 'Small daily improvements lead to stunning results.', a: 'Robin Sharma' },
+        { t: 'One focused hour beats five distracted hours.', a: 'Cal Newport' },
+        { t: 'Discipline is choosing between what you want now and what you want most.', a: 'Abraham Lincoln' }
+      ];
+      document.getElementById('shuffleQuoteBtn').onclick = () => {
+        currentQuoteIdx = (currentQuoteIdx + 1) % QUOTES.length;
+        document.getElementById('dailyQuoteText').textContent = `"${QUOTES[currentQuoteIdx].t}"`;
+        document.getElementById('dailyQuoteAuthor').textContent = `— ${QUOTES[currentQuoteIdx].a}`;
+      };
+
+      document.querySelectorAll('.nav-tab').forEach(b => b.onclick = () => switchMainView(b.dataset.view));
+      document.getElementById('themeToggleBtn').onclick = () => applyTheme(!document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      document.getElementById('soundToggleBtn').onclick = () => { state.soundOn = !state.soundOn; saveState(); renderHeader(); };
+
+      const pop = document.getElementById('bgPickerPopover');
+      document.getElementById('bgPickerBtn').onclick = e => { e.stopPropagation(); pop.classList.toggle('hidden'); };
+      document.addEventListener('click', () => pop.classList.add('hidden'));
+      pop.onclick = e => e.stopPropagation();
+      document.querySelectorAll('.bg-swatch').forEach(b => b.onclick = () => { applyBackground(b.dataset.bg); pop.classList.add('hidden'); });
+      document.getElementById('customBgInput').oninput = e => applyBackground(e.target.value);
+      document.getElementById('resetBgBtn').onclick = () => applyBackground('default');
+
+      document.getElementById('editNameBtn').onclick = () => { document.getElementById('userNameInput').value = state.userName || ''; openModal('nameModal'); };
+      document.getElementById('closeNameModalBtn').onclick = () => closeModal('nameModal');
+      document.getElementById('nameForm').onsubmit = e => { e.preventDefault(); state.userName = document.getElementById('userNameInput').value.trim(); saveState(); renderHeader(); closeModal('nameModal'); };
+
+      document.getElementById('openHabitModalBtn').onclick = () => openModal('habitModal');
+      document.getElementById('closeHabitModalBtn').onclick = () => closeModal('habitModal');
+      document.getElementById('habitForm').onsubmit = e => {
+        e.preventDefault();
+        state.habits.push({ id: 'h_' + Date.now(), title: document.getElementById('habitTitleInput').value.trim(), section: document.getElementById('habitSectionInput').value, marks: parseInt(document.getElementById('habitMarksInput').value, 10) || 10, important: document.getElementById('habitImportantInput').checked });
+        e.target.reset(); saveState(); renderApp(); closeModal('habitModal');
+      };
+
+      document.getElementById('openAcademicModalBtn').onclick = () => openModal('academicModal');
+      document.getElementById('closeAcademicModalBtn').onclick = () => closeModal('academicModal');
+      document.getElementById('academicForm').onsubmit = e => {
+        e.preventDefault();
+        state.academics[document.getElementById('acadTrackInput').value].tasks.push({ id: 'a_' + Date.now(), title: document.getElementById('acadTitleInput').value.trim(), done: false });
+        e.target.reset(); saveState(); renderAcademics(); closeModal('academicModal');
+      };
+
+      document.getElementById('openMilestoneModalBtn').onclick = () => openModal('milestoneModal');
+      document.getElementById('closeMilestoneModalBtn').onclick = () => closeModal('milestoneModal');
+      document.getElementById('milestoneForm').onsubmit = e => {
+        e.preventDefault();
+        state.roadmap.push({ id: 'r_' + Date.now(), phase: document.getElementById('msPhaseInput').value, title: document.getElementById('msTitleInput').value.trim(), status: 'Planned' });
+        e.target.reset(); saveState(); renderRoadmap(); closeModal('milestoneModal');
+      };
+
+      document.getElementById('calPrevBtn').onclick = () => { calCursor.setMonth(calCursor.getMonth() - 1); renderCalendar(); };
+      document.getElementById('calNextBtn').onclick = () => { calCursor.setMonth(calCursor.getMonth() + 1); renderCalendar(); };
+      document.getElementById('calTodayBtn').onclick = () => { calCursor = new Date(); selectedDateKey = getDateKey(); renderCalendar(); };
+      document.getElementById('calendarPlanForm').onsubmit = e => {
+        e.preventDefault();
+        if (!state.calendarPlans[selectedDateKey]) state.calendarPlans[selectedDateKey] = [];
+        state.calendarPlans[selectedDateKey].push({ id: 'p_' + Date.now(), title: document.getElementById('planTitleInput').value.trim(), time: document.getElementById('planTimeInput').value, done: false });
+        e.target.reset(); saveState(); renderCalendar();
+      };
+
+      document.querySelectorAll('.timer-preset').forEach(b => b.onclick = () => { clearInterval(timerInt); timerInt = null; timerTotal = timerRemain = parseInt(b.dataset.mins, 10) * 60; updateTimerUI(); });
+      document.getElementById('setCustomTimerBtn').onclick = () => { clearInterval(timerInt); timerInt = null; timerTotal = timerRemain = (parseInt(document.getElementById('customTimerInput').value, 10) || 25) * 60; updateTimerUI(); };
+      document.getElementById('timerStartBtn').onclick = () => {
+        if (timerInt) return;
+        timerInt = setInterval(() => {
+          if (timerRemain > 0) { timerRemain--; updateTimerUI(); }
+          else { clearInterval(timerInt); timerInt = null; state.focusStats.sessions++; state.focusStats.minutes += Math.round(timerTotal / 60); saveState(); updateTimerUI(); playChime(); showToast('Focus Complete!', '', 'success'); }
+        }, 1000);
+      };
+      document.getElementById('timerPauseBtn').onclick = () => { clearInterval(timerInt); timerInt = null; };
+      document.getElementById('timerResetBtn').onclick = () => { clearInterval(timerInt); timerInt = null; timerRemain = timerTotal; updateTimerUI(); };
+
+      document.getElementById('openActivityModalBtn').onclick = () => openModal('activityModal');
+      document.getElementById('closeActivityModalBtn').onclick = () => closeModal('activityModal');
+      document.getElementById('activityForm').onsubmit = e => {
+        e.preventDefault();
+        state.activityLog[getDateKey()] = { steps: +document.getElementById('actStepsInput').value || 0, minutes: +document.getElementById('actMinsInput').value || 0, hr: +document.getElementById('actHrInput').value || 0, note: document.getElementById('actNoteInput').value.trim() };
+        saveState(); closeModal('activityModal'); showToast('Activity Saved', '', 'success');
+      };
+
+      document.getElementById('openSprintModalBtn').onclick = () => openModal('sprintModal');
+      document.getElementById('closeSprintModalBtn').onclick = () => closeModal('sprintModal');
+      document.getElementById('sprintForm').onsubmit = e => {
+        e.preventDefault();
+        const days = +document.getElementById('sprintDaysInput').value || 10;
+        const intervalMins = +document.getElementById('sprintIntervalInput').value || 20;
+        state.sprintReminder = { active: true, title: document.getElementById('sprintTitleInput').value.trim(), days, intervalMins, endDate: new Date(Date.now() + days * 86400000).toISOString(), nextPingAt: Date.now() + intervalMins * 60000 };
+        saveState(); document.getElementById('stopSprintBtn').classList.remove('hidden'); showToast('Sprint Started', '', 'success');
+      };
+      document.getElementById('stopSprintBtn').onclick = () => { state.sprintReminder.active = false; saveState(); document.getElementById('stopSprintBtn').classList.add('hidden'); };
+
+      document.getElementById('openRoomModalBtn').onclick = () => { renderRoomModal(); openModal('roomModal'); };
+      document.getElementById('closeRoomModalBtn').onclick = () => { clearInterval(roomCountdownInterval); closeModal('roomModal'); };
+      document.getElementById('createRoomBtn').onclick = () => {
+        state.room = { code: 'DF' + Math.random().toString(36).substring(2, 6).toUpperCase(), isAdmin: true, groupTask: 'Revise core topics', targetDate: '2027-02-13T09:00', members: [], checkins: [] };
+        saveState(); renderRoomModal();
+      };
+      document.getElementById('joinRoomBtn').onclick = () => {
+        const code = document.getElementById('joinRoomInput').value.trim().toUpperCase();
+        if (!code) return;
+        state.room = { code, isAdmin: false, groupTask: 'Follow Admin daily group task', targetDate: '2027-02-13T09:00', members: [], checkins: [] };
+        saveState(); renderRoomModal();
+      };
+      document.getElementById('copyRoomCodeBtn').onclick = () => {
+        const ta = document.createElement('textarea'); ta.value = state.room.code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        showToast('Copied!', state.room.code, 'info');
+      };
+      document.getElementById('saveAdminGroupSettingsBtn').onclick = () => {
+        if (!state.room.isAdmin) return;
+        state.room.groupTask = document.getElementById('adminGroupTaskInput').value.trim();
+        state.room.targetDate = document.getElementById('adminCountdownDateInput').value;
+        saveState(); renderRoomModal(); showToast('Updated', '', 'success');
+      };
+      document.getElementById('memberCheckinForm').onsubmit = e => {
+        e.preventDefault();
+        if (!state.room.code) return;
+        state.room.checkins = [{ name: state.userName || 'Member', wake: document.getElementById('checkinWakeInput').value, sleep: document.getElementById('checkinSleepInput').value, studied: document.getElementById('checkinStudiedInput').value.trim() }, ...(state.room.checkins || [])];
+        e.target.reset(); saveState(); renderRoomModal(); showToast('Check-In Saved', '', 'success');
+      };
+
+      document.getElementById('indexAdminAuthBtn').onclick = () => {
+        if (indexAdminUnlocked) { indexAdminUnlocked = false; applyGlobalKillUI(); } else openModal('indexAdminAuthModal');
+      };
+      document.getElementById('closeIndexAdminAuthBtn').onclick = () => closeModal('indexAdminAuthModal');
+      document.getElementById('indexAdminAuthForm').onsubmit = async e => {
+        e.preventDefault();
+        const hash = await sha256Hex(document.getElementById('indexAdminPassInput').value);
+        const saved = localStorage.getItem(ADMIN_HASH_KEY);
+        if (!saved) { localStorage.setItem(ADMIN_HASH_KEY, hash); indexAdminUnlocked = true; }
+        else if (saved === hash) indexAdminUnlocked = true;
+        else { showToast('Wrong Passcode', '', 'error'); return; }
+        e.target.reset(); closeModal('indexAdminAuthModal'); applyGlobalKillUI();
+      };
+      document.getElementById('triggerGlobalKillBtn').onclick = () => {
+        if (!indexAdminUnlocked) { openModal('indexAdminAuthModal'); return; }
+        localStorage.removeItem(STORAGE_KEY); localStorage.setItem(KILL_KEY, 'true'); applyGlobalKillUI();
+      };
+      const restoreFn = () => {
+        if (!indexAdminUnlocked) { openModal('indexAdminAuthModal'); return; }
+        localStorage.removeItem(KILL_KEY); applyGlobalKillUI();
+      };
+      document.getElementById('restoreGlobalKillBtn').onclick = restoreFn;
+      document.getElementById('adminRestoreKillBtn').onclick = restoreFn;
+
+      const k = { num: 619, text: 'தெய்வத்தான் ஆகா தெனினும் முயற்சிதன்\nமெய்வருத்தக் கூலி தரும்.', m: 'Hard work always pays off.' };
+      document.getElementById('kuralNumberLabel').textContent = `திருக்குறள் #${k.num}`;
+      document.getElementById('kuralText').innerHTML = k.text.replace('\n', '<br/>');
+      document.getElementById('kuralMeaning').textContent = k.m;
+      if (!isGlobalKilled()) openModal('welcomeVideoModal');
+      document.getElementById('closeWelcomeVideoBtn').onclick = () => closeModal('welcomeVideoModal');
+      document.getElementById('startDayBtn').onclick = () => closeModal('welcomeVideoModal');
+
+      setInterval(updateBitCountdown, 1000);
+    });
+  </script>
+</body>
+</html>
